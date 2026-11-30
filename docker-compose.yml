@@ -1,0 +1,33 @@
+services:
+  api:
+    build: .
+    environment:
+      NODE_ENV: production
+      PORT: 7070
+      MONGODB_URI: mongodb://mongo:27017/web-server
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    ports:
+      - '127.0.0.1:7070:7070'
+    depends_on:
+      mongo:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+
+  # Published on localhost only, without authentication: local development use.
+  mongo:
+    image: mongo:8.0
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand("ping").ok']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
